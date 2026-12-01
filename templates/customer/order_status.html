@@ -1,65 +1,196 @@
+
 {% extends "base.html" %}
 {% load static i18n food_labels l10n %}
+
 {% block title %}{% trans "Order" %} #{{ order.order_id }} — BiteBox{% endblock %}
+
 {% block content %}
 {% get_current_language as order_language %}
+
 <header class="order-page-header mb-3">
-    <h1 class="order-page-title mb-1">{% trans "Order" %} #{{ order.order_id }}</h1>
+    <h1 class="order-page-title mb-1">
+        {% trans "Order" %} #{{ order.order_id }}
+    </h1>
     <div class="order-page-meta">
-        <div class="text-muted">{{ order.restaurant.name }} · {{ order.order_date|date:"d.m.Y H:i" }}</div>
-        <a class="all-orders-button" href="{% url 'customer:profile' %}?tab=orders">{% trans "All my orders" %}</a>
+        <div class="text-muted">
+            {{ order.restaurant.name }} · {{ order.order_date|date:"d.m.Y H:i" }}
+        </div>
+        <a class="all-orders-button" href="{% url 'customer:profile' %}?tab=orders">
+            {% trans "All my orders" %}
+        </a>
     </div>
 </header>
 
 <link rel="stylesheet" href="{% static 'css/order-tracking.css' %}">
-<section class="order-tracking" data-order-tracking
+
+<section class="order-tracking"
+         data-order-tracking
          data-tracking-url="{% url 'customer:order_status' order.pk %}?tracking=1"
          data-terminal="{{ tracking.terminal|yesno:'true,false' }}">
+
     <div class="tracking-summary" aria-live="polite" aria-atomic="true">
         <h2 data-tracking-label>{{ tracking.label }}</h2>
         <p data-tracking-description>{{ tracking.description }}</p>
-        <p{% if not tracking.courier %} hidden{% endif %}>{% trans "Courier" %}: <span data-tracking-courier>{{ tracking.courier }}</span></p>
+
+        <p{% if not tracking.courier %} hidden{% endif %}>
+            {% trans "Courier" %}:
+            <span data-tracking-courier>{{ tracking.courier }}</span>
+        </p>
     </div>
+
     <ol class="tracking-steps" aria-label="{% trans 'Order status' %}">
         {% for step in tracking.steps %}
-        <li data-tracking-step class="{% if step.done %}is-done{% endif %} {% if step.current %}is-current{% endif %}"{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}</li>
+            <li data-tracking-step
+                class="{% if step.done %}is-done{% endif %} {% if step.current %}is-current{% endif %}"
+                {% if step.current %}aria-current="step"{% endif %}>
+                {{ step.label }}
+            </li>
         {% endfor %}
     </ol>
-    <div data-tracking-cancel{% if not tracking.can_cancel %} hidden{% endif %} class="my-3">
-        <a class="all-orders-button" href="{% url 'customer:cancel_order' order.pk %}">{% trans "Cancel order" %}</a>
+
+    <div data-tracking-cancel
+         {% if not tracking.can_cancel %}hidden{% endif %}
+         class="my-3">
+        <a class="all-orders-button"
+           href="{% url 'customer:cancel_order' order.pk %}">
+            {% trans "Cancel order" %}
+        </a>
     </div>
-    <p class="text-danger small" data-tracking-error role="status" hidden>{% trans "Could not refresh the status. Retrying shortly." %}</p>
+
+    <p class="text-danger small"
+       data-tracking-error
+       role="status"
+       hidden>
+        {% trans "Could not refresh the status. Retrying shortly." %}
+    </p>
 </section>
+
 <script src="{% static 'js/order-tracking.js' %}" defer></script>
 
 {% if order.payment_card %}
-<p class="text-muted">{% trans "Selected card" %}: {{ order.payment_card }}</p>
+    <p class="text-muted">
+        {% trans "Selected card" %}: {{ order.payment_card }}
+    </p>
 {% endif %}
-{% if order.promo_code %}<p class="text-muted">{% if order_language == 'ru' %}Промокод{% else %}Promo code{% endif %}: {{ order.promo_code }} · −{{ order.discount_amount }} ₸</p>{% endif %}
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show"
+             role="alert">
+            {{ message }}
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+{% if order.promo_code %}
+    <p class="text-muted">
+        {% if order_language == 'ru' %}
+            Промокод
+        {% else %}
+            Promo code
+        {% endif %}
+        : {{ order.promo_code }} · −{{ order.discount_amount }} ₸
+    </p>
+{% endif %}
+
 <table class="table align-middle">
     <thead>
-    <tr>
-        <th>{% trans "Dish" %}</th>
-        <th>{% trans "Price" %}</th>
-        <th>{% trans "Quantity" %}</th>
-        <th class="text-end">{% trans "Total" %}</th>
-    </tr>
+        <tr>
+            <th>{% trans "Dish" %}</th>
+            <th>{% trans "Price" %}</th>
+            <th>{% trans "Quantity" %}</th>
+            <th class="text-end">{% trans "Total" %}</th>
+        </tr>
     </thead>
+
     <tbody>
-    {% for line in lines %}
-    <tr>
-        <td>{{ line.name|food_label }}</td>
-        <td>{{ line.unit_price }} ₸</td>
-        <td>{{ line.quantity }}</td>
-        <td class="text-end">{{ line.total }} ₸</td>
-    </tr>
-    {% endfor %}
+        {% for line in lines %}
+            <tr>
+                <td>
+                    <div class="fw-semibold">
+                        {{ line.name|food_label }}
+                    </div>
+
+                    {% if order.status == "Delivered" %}
+                        <div class="mt-3 p-3 border rounded-3">
+                            <h6 class="fw-bold mb-2">
+                                {% if line.review %}
+                                    {% trans "Update your review" %}
+                                {% else %}
+                                    {% trans "Rate this dish" %}
+                                {% endif %}
+                            </h6>
+
+                            <form method="post"
+                                  action="{% url 'customer:submit_review' order.order_id line.food_item_id %}">
+                                {% csrf_token %}
+
+                                <label class="form-label">
+                                    {% trans "Your rating" %}
+                                </label>
+
+                                <div class="d-flex flex-wrap gap-3 mb-3">
+                                    {% for star in "12345" %}
+                                        <label class="form-check-label">
+                                            <input
+                                                type="radio"
+                                                name="rating"
+                                                value="{{ forloop.counter }}"
+                                                required
+                                                {% if line.review.rating == forloop.counter %}checked{% endif %}>
+                                            {{ forloop.counter }} ★
+                                        </label>
+                                    {% endfor %}
+                                </div>
+
+                                <label class="form-label"
+                                       for="comment-{{ line.food_item_id }}">
+                                    {% trans "Your comment" %}
+                                </label>
+
+                                <textarea
+                                    id="comment-{{ line.food_item_id }}"
+                                    name="comment"
+                                    class="form-control mb-3"
+                                    rows="3"
+                                    maxlength="1000"
+                                    placeholder="{% trans 'Share your experience with this dish...' %}">{% if line.review %}{{ line.review.comment }}{% endif %}</textarea>
+
+                                <button type="submit"
+                                        class="btn btn-outline-dark btn-sm">
+                                    {% if line.review %}
+                                        {% trans "Update review" %}
+                                    {% else %}
+                                        {% trans "Submit review" %}
+                                    {% endif %}
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </td>
+
+                <td>{{ line.unit_price }} ₸</td>
+                <td>{{ line.quantity }}</td>
+                <td class="text-end">{{ line.total }} ₸</td>
+            </tr>
+        {% endfor %}
     </tbody>
+
     <tfoot>
-    <tr>
-        <th colspan="3" class="text-end">{% trans "Total" %}</th>
-        <th class="text-end">{{ order.total_amount }} ₸</th>
-    </tr>
+        <tr>
+            <th colspan="3" class="text-end">
+                {% trans "Total" %}
+            </th>
+            <th class="text-end">
+                {{ order.total_amount }} ₸
+            </th>
+        </tr>
     </tfoot>
 </table>
+
 {% endblock %}

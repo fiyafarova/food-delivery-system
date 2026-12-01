@@ -1,7 +1,18 @@
+import json
+from decimal import Decimal
+from io import StringIO
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.db import IntegrityError, transaction
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
+from core.models import Customer, FoodOrder, OrderItem, Payment, FoodReview
+from restaurants.models import FoodItem, Restaurant
+from staff.permissions import STAFF_GROUP
 
 class CustomerPageTests(TestCase):
 
@@ -83,3 +94,200 @@ class CheckoutIntegrationTests(TestCase):
             self.assertEqual(gettext("Date"), "Дата")
             self.assertEqual(gettext("Status"), "Статус")
             self.assertEqual(gettext("Total"), "Итого")
+
+
+class FoodReviewTests(TestCase):
+
+    def setUp(self):
+        from restaurants.models import Restaurant, FoodItem
+        from core.models import Customer, FoodOrder, OrderItem
+
+        User = get_user_model()
+
+        self.user = User.objects.create_user(
+            username="review-customer",
+            email="review@example.test",
+            password="testpass123",
+        )
+
+        self.other_user = User.objects.create_user(
+            username="other-customer",
+            email="other@example.test",
+            password="testpass123",
+        )
+
+        owner = User.objects.create_user(
+            username="review-owner",
+            email="owner-review@example.test",
+            role="owner",
+        )
+
+        self.restaurant = Restaurant.objects.create(
+            name="Review Kitchen",
+            owner=owner,
+            address="Abay 1",
+        )
+
+        self.dish = FoodItem.objects.create(
+            restaurant=self.restaurant,
+            name="Review Pizza",
+            price=2500,
+        )
+
+        self.customer = Customer.objects.create(
+            user=self.user,
+            name="Review Customer",
+            phone="+77011110001",
+            address="Almaty",
+        )
+
+        self.other_customer = Customer.objects.create(
+            user=self.other_user,
+            name="Other Customer",
+            phone="+77011110002",
+            address="Almaty",
+        )
+
+        self.order = FoodOrder.objects.create(
+            customer=self.customer,
+            restaurant=self.restaurant,
+            status=FoodOrder.Status.DELIVERED,
+            total_amount=2500,
+        )
+
+        self.order_item = OrderItem.objects.create(
+            order=self.order,
+            food_item=self.dish,
+            quantity=1,
+            unit_price=2500,
+        )
+
+        self.review_url = reverse(
+            "customer:submit_review",
+            args=[self.order.pk, self.dish.pk],
+        )
+
+    def test_customer_can_submit_review(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            self.review_url,
+            {"rating": "5", "comment": "Very delicious!"},
+        )
+
+        from core.models import FoodReview
+
+        self.assertRedirects(
+            response,
+            reverse("customer:order_status", args=[self.order.pk]),
+        )
+
+        review = FoodReview.objects.get(
+            customer=self.customer,
+            food_item=self.dish,
+        )
+
+        self.assertEqual(review.rating, 5)
+        self.assertEqual(review.comment, "Very delicious!")
+
+    def test_customer_can_update_existing_review(self):
+        from core.models import FoodReview
+
+        FoodReview.objects.create(
+            customer=self.customer,
+            food_item=self.dish,
+            rating=3,
+            comment="Average",
+        )
+
+        self.client.force_login(self.user)
+
+        self.client.post(
+            self.review_url,
+            {"rating": "5", "comment": "Excellent!"},
+        )
+
+        reviews = FoodReview.objects.filter(
+            customer=self.customer,
+            food_item=self.dish,
+        )
+
+        self.assertEqual(reviews.count(), 1)
+        self.assertEqual(reviews.first().rating, 5)
+        self.assertEqual(reviews.first().comment, "Excellent!")
+
+    def test_review_requires_delivered_order(self):
+        self.order.status = FoodOrder.Status.PREPARING
+        self.order.save()
+
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            self.review_url,
+            {"rating": "5", "comment": "Good"},
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_customer_cannot_review_another_customers_order(self):
+        from core.models import FoodOrder, OrderItem
+
+        other_order = FoodOrder.objects.create(
+            customer=self.other_customer,
+            restaurant=self.restaurant,
+            status=FoodOrder.Status.DELIVERED,
+            total_amount=2500,
+        )
+
+        OrderItem.objects.create(
+            order=other_order,
+            food_item=self.dish,
+            quantity=1,
+            unit_price=2500,
+        )
+
+        other_order_url = reverse(
+            "customer:submit_review",
+            args=[other_order.pk, self.dish.pk],
+        )
+
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            other_order_url,
+            {"rating": "5", "comment": "Good"},
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_invalid_rating_is_rejected(self):
+        from core.models import FoodReview
+
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            self.review_url,
+            {"rating": "6", "comment": "Good"},
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("customer:order_status", args=[self.order.pk]),
+        )
+
+        self.assertFalse(
+            FoodReview.objects.filter(
+                customer=self.customer,
+                food_item=self.dish,
+            ).exists()
+        )
+
+    def test_review_page_opens_for_delivered_order(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("customer:order_status", args=[self.order.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Rate this dish")
