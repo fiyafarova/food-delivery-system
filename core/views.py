@@ -445,7 +445,7 @@ def update_order_status(request, order_id):
     payment = Payment.objects.filter(order=order).first()
 
     # Payment must exist before the order can leave Placed.
-    if order.status == "Placed" and new_status != "Placed":
+    if order.status == "Placed" and new_status == "Preparing":
         if payment is None:
             return JsonResponse(
                 {"error": "Payment record is required."},

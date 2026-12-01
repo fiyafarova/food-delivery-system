@@ -273,6 +273,7 @@ class Payment(models.Model):
         return f"Payment #{self.payment_id}"
 
 
+
 class Delivery(models.Model):
     class Status(models.TextChoices):
         PENDING = "Pending"
@@ -289,7 +290,6 @@ class Delivery(models.Model):
         related_name="delivery",
     )
 
-    # Courier account (User.role "courier") assigned by a manager; see core/delivery.py
     courier = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
@@ -312,14 +312,51 @@ class Delivery(models.Model):
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
-    picked_up_at = models.DateTimeField(null=True, blank=True)  # the courier pressed "Picked up"
-    delivered_at = models.DateTimeField(
-        null=True,
-        blank=True,
-    )
+    picked_up_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "delivery"
 
     def __str__(self):
         return f"Delivery #{self.delivery_id}"
+
+
+class FoodReview(models.Model):
+    review_id = models.AutoField(primary_key=True)
+
+    customer = models.ForeignKey(
+        Customer,
+        on_delete=models.PROTECT,
+        db_column="customer_id",
+        related_name="food_reviews",
+    )
+
+    food_item = models.ForeignKey(
+        "restaurants.FoodItem",
+        on_delete=models.PROTECT,
+        db_column="food_item_id",
+        related_name="reviews",
+    )
+
+    rating = models.PositiveSmallIntegerField()
+    comment = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "food_review"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["customer", "food_item"],
+                name="uq_food_review_customer_item",
+            ),
+            models.CheckConstraint(
+                condition=Q(rating__gte=1, rating__lte=5),
+                name="food_review_rating_1_5",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.food_item.name} - {self.rating}/5"

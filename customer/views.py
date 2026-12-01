@@ -9,24 +9,47 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from django.utils.translation import gettext
-
+from django.db.models import Avg, Count, Prefetch
 from accounts.models import CustomerProfile, DeliveryAddress
 from restaurants.models import Restaurant
+from restaurants.models import FoodItem, Restaurant
 
 from core.access import customer_of
-from core.models import FoodOrder
-
+from core.models import FoodOrder, FoodReview, OrderItem
 from .cart import build_cart
 from .forms import AddressForm, PersonalForm, SignUpForm
 
 @ensure_csrf_cookie
 def menu(request):
-    restaurants = list(Restaurant.objects.filter(is_open=True).prefetch_related("food_items"))
+    food_items = (
+        FoodItem.objects
+        .annotate(
+            average_rating=Avg("reviews__rating"),
+            review_count=Count("reviews"),
+        )
+        .prefetch_related("reviews__customer")
+    )
+
+    restaurants = list(
+        Restaurant.objects
+        .filter(is_open=True)
+        .prefetch_related(
+            Prefetch("food_items", queryset=food_items)
+        )
+    )
+
     cart = build_cart(request)
+
     return render(request, "customer/menu.html", {
         "restaurants": restaurants,
-        "cuisines": sorted({restaurant.cuisine for restaurant in restaurants if restaurant.cuisine}),
-        "cart_dish_ids": {line["id"] for line in cart["lines"]},
+        "cuisines": sorted({
+            restaurant.cuisine
+            for restaurant in restaurants
+            if restaurant.cuisine
+        }),
+        "cart_dish_ids": {
+            line["id"] for line in cart["lines"]
+        },
     })
 
 
@@ -73,27 +96,119 @@ ORDER_STEPS = ["Placed", "Preparing", "Delivered"]
 
 @login_required
 def order_status(request, order_id):
-    """A customer sees only their own order (someone else's order -> 404)."""
+    """A customer sees only their own order."""
     customer = customer_of(request.user)
+
     order = get_object_or_404(
-        FoodOrder.objects.select_related("restaurant").prefetch_related("items__food_item"),
-        pk=order_id, customer=customer,
+        FoodOrder.objects
+        .select_related("restaurant")
+        .prefetch_related("items__food_item"),
+        pk=order_id,
+        customer=customer,
     ) if customer else None
+
     if order is None:
         raise Http404
-    lines = [
-        {"name": line.food_item.name, "quantity": line.quantity,
-         "unit_price": line.unit_price, "total": line.quantity * line.unit_price}
-        for line in order.items.all()
+
+    food_item_ids = [
+        item.food_item_id for item in order.items.all()
     ]
-    done = ORDER_STEPS.index(order.status) if order.status in ORDER_STEPS else -1
-    steps = [{"name": step, "done": i <= done} for i, step in enumerate(ORDER_STEPS)]
+
+    reviews = FoodReview.objects.filter(
+        customer=customer,
+        food_item_id__in=food_item_ids,
+    )
+
+    reviews_by_food_item = {
+        review.food_item_id: review
+        for review in reviews
+    }
+
+    lines = [
+        {
+            "name": item.food_item.name,
+            "food_item_id": item.food_item_id,
+            "quantity": item.quantity,
+            "unit_price": item.unit_price,
+            "total": item.quantity * item.unit_price,
+            "review": reviews_by_food_item.get(item.food_item_id),
+        }
+        for item in order.items.all()
+    ]
+
+    done = (
+        ORDER_STEPS.index(order.status)
+        if order.status in ORDER_STEPS
+        else -1
+    )
+
+    steps = [
+        {"name": step, "done": i <= done}
+        for i, step in enumerate(ORDER_STEPS)
+    ]
+
     return render(request, "customer/order_status.html", {
         "order": order,
         "lines": lines,
         "steps": steps,
         "cancelled": order.status == FoodOrder.Status.CANCELLED,
     })
+
+
+@login_required
+@require_http_methods(["POST"])
+def submit_review(request, order_id, food_item_id):
+    customer = customer_of(request.user)
+
+    if customer is None:
+        raise Http404
+
+    # The order must belong to the logged-in customer
+    # and must already be delivered.
+    order = get_object_or_404(
+        FoodOrder,
+        pk=order_id,
+        customer=customer,
+        status=FoodOrder.Status.DELIVERED,
+    )
+
+    # The food item must belong to this order.
+    order_item = get_object_or_404(
+        OrderItem,
+        order=order,
+        food_item_id=food_item_id,
+    )
+
+    rating_value = request.POST.get("rating", "")
+    comment = request.POST.get("comment", "").strip()
+
+    try:
+        rating = int(rating_value)
+    except (TypeError, ValueError):
+        messages.error(request, "Please select a rating.")
+        return redirect("customer:order_status", order_id=order_id)
+
+    if rating < 1 or rating > 5:
+        messages.error(request, "Rating must be between 1 and 5.")
+        return redirect("customer:order_status", order_id=order_id)
+
+    if len(comment) > 1000:
+        messages.error(request, "Comment must be 1000 characters or less.")
+        return redirect("customer:order_status", order_id=order_id)
+
+    FoodReview.objects.update_or_create(
+        customer=customer,
+        food_item=order_item.food_item,
+        defaults={
+            "rating": rating,
+            "comment": comment,
+        },
+    )
+
+    messages.success(request, "Your review has been saved!")
+
+    return redirect("customer:order_status", order_id=order_id)
+
 
 def favorites(request):
     return render(request, "customer/favorites.html")

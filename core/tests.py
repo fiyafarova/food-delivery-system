@@ -7,21 +7,20 @@ and the customer sees the new status.
 
 import json
 from decimal import Decimal
-from .models import Customer, FoodOrder, OrderItem, Payment
+from io import StringIO
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from django.core.exceptions import ValidationError
-from django.core.management import call_command
-
+from .models import Customer, FoodOrder, OrderItem, Payment
+from core.models import FoodReview
 from restaurants.models import FoodItem, Restaurant
 from staff.permissions import STAFF_GROUP
-from io import StringIO
-from .models import Customer, FoodOrder, OrderItem
-
 
 def make_restaurant(name, owner_name):
     owner = get_user_model().objects.create_user(
@@ -219,6 +218,73 @@ class CustomerAccountTests(TestCase):
             {"status": "Preparing"}
         )
         self.assertEqual(response.status_code, 200)
+
+    def test_cancel_order_without_payment(self):
+        order_id = self.order_as(
+            self.anna_client,
+            phone="+77011112233",
+            address="Abay 5"
+        ).json()["order_id"]
+
+        staff_client = Client()
+        staff_client.force_login(make_staff("cook", self.kitchen))
+
+        response = post_json(
+            staff_client,
+            reverse("update_order_status", args=[order_id]),
+            {"status": "Cancelled"}
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(FoodOrder.objects.get(pk=order_id).status, "Cancelled")
+        self.assertFalse(Payment.objects.filter(order_id=order_id).exists())
+
+    def test_cancel_order_refunds_existing_payment(self):
+        order_id = self.order_as(
+            self.anna_client,
+            phone="+77011112233",
+            address="Abay 5"
+        ).json()["order_id"]
+
+        order = FoodOrder.objects.get(pk=order_id)
+        payment = Payment.objects.create(
+            order=order,
+            amount=order.total_amount,
+            payment_method="Card",
+            payment_status="Pending"
+        )
+
+        staff_client = Client()
+        staff_client.force_login(make_staff("cook", self.kitchen))
+
+        response = post_json(
+            staff_client,
+            reverse("update_order_status", args=[order_id]),
+            {"status": "Cancelled"}
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        payment.refresh_from_db()
+        self.assertEqual(payment.payment_status, "Refunded")
+
+    def test_preparing_requires_payment(self):
+        order_id = self.order_as(
+            self.anna_client,
+            phone="+77011112233",
+            address="Abay 5"
+        ).json()["order_id"]
+
+        staff_client = Client()
+        staff_client.force_login(make_staff("cook", self.kitchen))
+
+        response = post_json(
+            staff_client,
+            reverse("update_order_status", args=[order_id]),
+            {"status": "Preparing"}
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(FoodOrder.objects.get(pk=order_id).status, "Placed")
 
     def test_customer_login_page_and_redirect(self):
         response = Client().get(reverse("customer:profile"))
