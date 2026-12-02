@@ -4,6 +4,7 @@
 |---|---|
 | Course | Basics of Information Systems (KBTU) |
 | Lecture | Friday 9:00-12:00 |
+| Group | Team 3, Food Delivery System |
 | Team | Team 3 |
 | Project | Food Delivery System (BiteBox) |
 
@@ -67,12 +68,10 @@ python manage.py create_demo_users
 python manage.py runserver
 ```
 
-Optional, Darya's SQL on top of the same tables (total trigger, `order_summary` view, PostgreSQL roles):
+Optional, the SQL script on top of the same tables (total trigger, `order_summary` view, PostgreSQL roles), run after `migrate`:
 
 ```bash
-for f in food_delivery_database role_creation adding_security; do
-  docker exec -i fooddelivery-db psql -U fooddelivery -d fooddelivery < database/$f.sql
-done
+docker exec -i fooddelivery-db psql -U fooddelivery -d fooddelivery < database/food_delivery_database.sql
 ```
 
 Run the tests: `python manage.py test`
@@ -134,7 +133,7 @@ Run the tests: `python manage.py test`
 - A cancelled order cannot be picked up or delivered (the courier sees "cancelled").
 - If staff set the order to *Delivered* themselves, the delivery is closed too.
 - The rules are in `core/delivery.py` (one place for the website and the API).
-- API (Aksunkar): `POST /core/orders/<id>/delivery/` (create), `POST /core/deliveries/<id>/assign/`
+- API: `POST /core/orders/<id>/delivery/` (create), `POST /core/deliveries/<id>/assign/`
   `{"courier_id": ...}` (manager), `POST /core/deliveries/<id>/status/` `{"delivery_status": "Picked Up" | "Delivered"}`
   (the courier or a manager), `GET /core/deliveries/mine/` (courier).
 
@@ -207,16 +206,16 @@ Other endpoints: `/api/auth/token/refresh/`, `/api/auth/change-password/`, `/api
 
 ## Project structure
 
-| Folder | What it contains | Owner   |
-|---|---|---------|
-| `core/` | Order models (Customer, FoodOrder, OrderItem, Payment, Delivery) + JSON API, `seed_demo` | Aksunkar, Darya |
-| `accounts/`, `restaurants/` | Custom User, registration/JWT; Restaurant, Category, **FoodItem (the only dish table)**, search API | Sayazhan |
-| `database/` | SQL: schema, total trigger, `order_summary` view, PostgreSQL roles | Darya |
-| `customer/` | Client pages: menu, cart, checkout, order status | Dilnaz  |
-| `staff/` | Staff pages: orders, order details, menu availability, accounts, couriers | Sofiya  |
-| `templates/` | `base.html` (shared layout and language switcher) + page templates | shared  |
-| `static/vendor/bootstrap/` | Bootstrap stored locally, so the demo works offline | shared  |
-| `locale/` | Translation files (English + Russian) | shared  |
+| Folder | What it contains |
+|---|---|
+| `core/` | Order models (Customer, FoodOrder, OrderItem, Payment, Delivery) + JSON API, `seed_demo` |
+| `accounts/`, `restaurants/` | Custom User, registration/JWT; Restaurant, Category, **FoodItem (the only dish table)**, search API |
+| `database/` | SQL: schema, total trigger, `order_summary` view, PostgreSQL roles |
+| `customer/` | Client pages: menu, cart, checkout, order status |
+| `staff/` | Staff pages: orders, order details, menu availability, accounts, couriers |
+| `templates/` | `base.html` (shared layout and language switcher) + page templates |
+| `static/vendor/bootstrap/` | Bootstrap stored locally, so the demo works offline |
+| `locale/` | Translation files (English + Russian) |
 
 ## Team rules
 
