@@ -1,0 +1,149 @@
+@startuml FoodDeliveryERD
+hide circle
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #333333
+}
+
+entity "User" as user {
+  *id : int <<PK>>
+  --
+  username : varchar(150) <<UK>>
+  email : varchar <<UK>>
+  password : varchar
+  first_name : varchar
+  last_name : varchar
+  role : varchar(20)
+  is_staff : boolean
+  is_superuser : boolean
+  is_active : boolean
+}
+
+entity "CustomerProfile" as profile {
+  *id : int <<PK>>
+  --
+  *user_id : int <<FK, UK>>
+  phone : varchar(20)
+  address : varchar(255)
+  city : varchar(100)
+  updated_at : datetime
+}
+
+entity "DeliveryAddress" as daddr {
+  *id : int <<PK>>
+  --
+  *profile_id : int <<FK>>
+  city : varchar(100)
+  address : varchar(255)
+}
+
+entity "Customer" as customer {
+  *customer_id : int <<PK>>
+  --
+  user_id : int <<FK, UK>>
+  name : varchar(100)
+  phone : varchar(20) <<UK>>
+  address : varchar(255)
+}
+
+entity "Restaurant" as restaurant {
+  *id : int <<PK>>
+  --
+  *owner_id : int <<FK>>
+  name : varchar(150)
+  description : text
+  cuisine : varchar(100)
+  address : varchar(255)
+  city : varchar(100)
+  phone : varchar(20)
+  is_open : boolean
+  created_at : datetime
+}
+
+entity "RestaurantStaff" as rstaff {
+  *id : int <<PK>>
+  --
+  *restaurant_id : int <<FK>>
+  *user_id : int <<FK>>
+}
+
+entity "Category" as category {
+  *id : int <<PK>>
+  --
+  name : varchar(100) <<UK>>
+  description : varchar(255)
+}
+
+entity "FoodItem" as fooditem {
+  *id : int <<PK>>
+  --
+  *restaurant_id : int <<FK>>
+  category_id : int <<FK>>
+  name : varchar(150)
+  description : text
+  price : decimal(8,2)
+  is_available : boolean
+  created_at : datetime
+}
+
+entity "FoodOrder" as foodorder {
+  *order_id : int <<PK>>
+  --
+  *customer_id : int <<FK>>
+  *restaurant_id : int <<FK>>
+  order_date : datetime
+  status : varchar(20)
+  total_amount : decimal(10,2)
+}
+
+entity "OrderItem" as orderitem {
+  *order_item_id : int <<PK>>
+  --
+  *order_id : int <<FK>>
+  *food_item_id : int <<FK>>
+  quantity : int
+  unit_price : decimal(10,2)
+}
+
+entity "Payment" as payment {
+  *payment_id : int <<PK>>
+  --
+  *order_id : int <<FK, UK>>
+  amount : decimal(10,2)
+  payment_method : varchar(20)
+  payment_status : varchar(20)
+  payment_date : datetime
+}
+
+entity "Delivery" as delivery {
+  *delivery_id : int <<PK>>
+  --
+  *order_id : int <<FK, UK>>
+  courier_id : int <<FK>>
+  delivery_address : varchar(255)
+  courier_name : varchar(100)
+  delivery_status : varchar(20)
+  created_at : datetime
+  picked_up_at : datetime
+  delivered_at : datetime
+}
+
+' ---------- Relationships ----------
+user      ||--||  profile       : has profile
+profile   ||--o{  daddr         : saved addresses
+user      |o--o|  customer      : has customer
+user      ||--o{  restaurant    : owns
+user      ||--o{  rstaff        : works at
+restaurant ||--o{ rstaff        : employs
+restaurant ||--o{ fooditem      : offers
+category  |o--o{  fooditem      : classifies
+customer  ||--o{  foodorder     : places
+restaurant ||--o{ foodorder     : receives
+foodorder ||--|{  orderitem     : contains
+fooditem  ||--o{  orderitem     : ordered as
+foodorder ||--o|  payment       : paid by
+foodorder ||--o|  delivery      : delivered by
+user      |o--o{  delivery      : courier for
+
+@enduml
