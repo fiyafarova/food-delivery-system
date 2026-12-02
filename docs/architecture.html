@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>BiteBox architecture</title>
+<style>
+body{margin:0;background:#fff;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#222}
+svg{display:block}
+.box{fill:#fff;stroke:#333;stroke-width:1.5}
+.title{font-size:16px;font-weight:600}
+.small{font-size:12.5px;fill:#444}
+.arrow{stroke:#333;stroke-width:1.5;fill:none;marker-end:url(#a)}
+.lbl{font-size:12px;fill:#333}
+</style></head><body>
+<svg width="900" height="415" viewBox="0 0 900 415">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<text x="450" y="28" text-anchor="middle" class="title">BiteBox: how the parts connect</text>
+
+<rect class="box" x="20" y="60" width="200" height="150" rx="8"/>
+<text x="120" y="85" text-anchor="middle" class="title">Browser</text>
+<text x="35" y="110" class="small">Customer: menu, cart,</text>
+<text x="35" y="127" class="small">checkout, order status</text>
+<text x="35" y="150" class="small">Staff, manager, courier:</text>
+<text x="35" y="167" class="small">/staff/ pages</text>
+<text x="35" y="190" class="small">Admin: /admin/</text>
+
+<rect class="box" x="20" y="250" width="200" height="110" rx="8"/>
+<text x="120" y="275" text-anchor="middle" class="title">API clients</text>
+<text x="35" y="300" class="small">Postman / curl / JS</text>
+<text x="35" y="320" class="small">JSON + JWT token</text>
+<text x="35" y="340" class="small">/api/ and /core/</text>
+
+<rect class="box" x="320" y="60" width="300" height="300" rx="8"/>
+<text x="470" y="85" text-anchor="middle" class="title">Django 6 (Python)</text>
+<rect class="box" x="335" y="100" width="270" height="55" rx="6"/>
+<text x="350" y="122" class="small">Django templates + Bootstrap 5</text>
+<text x="350" y="140" class="small">i18n: English / Russian</text>
+<rect class="box" x="335" y="165" width="270" height="55" rx="6"/>
+<text x="350" y="187" class="small">Django REST Framework</text>
+<text x="350" y="205" class="small">simplejwt (login tokens)</text>
+<rect class="box" x="335" y="230" width="270" height="115" rx="6"/>
+<text x="350" y="252" class="small">Apps:</text>
+<text x="350" y="272" class="small">accounts (users, roles)</text>
+<text x="350" y="290" class="small">restaurants (restaurants, dishes, search)</text>
+<text x="350" y="308" class="small">core (orders, payments, delivery, promo)</text>
+<text x="350" y="326" class="small">customer, staff (web pages)</text>
+
+<rect class="box" x="700" y="110" width="180" height="200" rx="8"/>
+<text x="790" y="135" text-anchor="middle" class="title">PostgreSQL 16</text>
+<text x="715" y="160" class="small">schema food_delivery</text>
+<text x="715" y="185" class="small">local: Docker</text>
+<text x="715" y="205" class="small">shared: Supabase</text>
+<text x="715" y="230" class="small">SQL: trigger for totals,</text>
+<text x="715" y="247" class="small">order_summary view,</text>
+<text x="715" y="264" class="small">database roles</text>
+
+<path class="arrow" d="M220 135 L318 135"/>
+<text x="232" y="127" class="lbl">HTML pages</text>
+<path class="arrow" d="M220 305 L318 205"/>
+<text x="232" y="268" class="lbl">HTTP, JSON</text>
+<path class="arrow" d="M620 210 L698 210"/>
+<text x="628" y="200" class="lbl">Django ORM</text>
+<text x="450" y="400" text-anchor="middle" class="small">Settings and database connection come from environment variables (.env, see .env.example); no passwords in the code.</text>
+</svg>
+</body></html>

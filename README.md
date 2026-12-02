@@ -1,7 +1,44 @@
-# Food Delivery System (Team 3)
+# Food Delivery System (BiteBox)
 
-Course project for Basics of Information Systems (KBTU).
-Stack: Python 3.12+, Django, PostgreSQL 16 (Docker), Django templates + Bootstrap 5.
+| | |
+|---|---|
+| Course | Basics of Information Systems (KBTU) |
+| Lecture | Friday 9:00-12:00 |
+| Team | Team 3 |
+| Project | Food Delivery System (BiteBox) |
+
+## Team
+
+| Student ID | GitHub | My contribution |
+|---|---|---|
+| 24B032004 | [fiyafarova](https://github.com/fiyafarova) | Project skeleton, merging the team branches, staff pages (orders, status, menu availability), staff login and roles, registration of employees, managers and couriers, courier role and delivery flow, admin panel |
+| 24B030056 | [aksunkar77](https://github.com/aksunkar77) | Order models and JSON API (cart, orders, payments, delivery), promo codes, food reviews, courier API |
+| 24B031707 | [beloussova-d](https://github.com/beloussova-d) | Database design, SQL scripts (schema, total trigger, `order_summary` view, PostgreSQL roles), shared Supabase database, ER diagram |
+| 24B032068 | [Dilnaz-tdg](https://github.com/Dilnaz-tdg) | Customer pages: menu, cart, checkout, order status, favorites, budget meal picker, translations |
+| 24B031805 | [Sayazhankk](https://github.com/Sayazhankk) | Custom user model, registration and JWT API, restaurants, categories and dishes, search API |
+
+## What the system does
+
+BiteBox connects three sides of a delivery: customers, restaurants and couriers.
+A customer picks a restaurant, adds dishes to the cart, pays (cash or card, with a promo code if they have one) and follows the order status.
+Restaurant staff see their restaurant's orders and move them from Placed to Preparing; the manager assigns a courier.
+The courier marks the order "Picked up" and then "Delivered", which closes it.
+An administrator registers managers and couriers and manages all data in the admin panel.
+
+Stack: Python 3.12+, Django 6, Django REST Framework (JWT), PostgreSQL 16 (Docker locally, Supabase for the shared database), Django templates + Bootstrap 5.
+
+## Demo components
+
+| Component | Status | Where |
+|---|---|---|
+| 5+ functions | Works | 1. registration and login with roles (customer, employee, manager, courier, admin); 2. menu, cart and checkout; 3. payment with promo codes; 4. order tracking for the customer; 5. order processing for restaurant staff; 6. courier assignment and delivery; 7. favorites and the budget meal picker |
+| Multi-language | Works (English, Russian) | language switcher in the header, `locale/ru/`, `LANGUAGES` in `config/settings.py` |
+| Search | Works | search of restaurants and dishes on the menu page; API `/api/search/?q=pizza` (`restaurants/views.py`) |
+| Admin panel | Works | `/admin/` (log in as `admin_demo`): users and roles, restaurants with their menus, dishes, orders with their items, payments, deliveries, promo codes; search and filters on every list. Staff pages `/staff/managers/` and `/staff/couriers/` for registering accounts |
+
+Project documents (aim, objectives, competitors, SWOT, use-case and ER diagrams) are in [`docs/`](docs/).
+How we used AI is in [`AI_USAGE.md`](AI_USAGE.md).
+
 **Requires Python 3.12 or newer** (check with `python3 --version`).
 
 ## Run locally
