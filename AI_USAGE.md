@@ -124,7 +124,21 @@ Each team member should complete their own section with accurate information abo
 
 ### Sayazhan Zekenova
 
-- AI tools used: To be confirmed by the team member.
-- Tasks supported by AI: To be completed.
-- How AI suggestions were checked: To be completed.
+- **AI tools used:** Claude.
+
+- **Tasks supported by AI:**
+  - Understanding and developing the custom user model, user registration, and JWT-based authentication API.
+  - Working with restaurants, categories, dishes, and the restaurant/dish search API.
+  - Understanding role-based access and the employee and courier roles added to the user model.
+  - Working through Django model and migration changes, including migration conflicts and restaurant opening-hours fields.
+  - Troubleshooting Django and PostgreSQL setup problems and understanding Git commands for committing and pushing changes.
+  - Preparing and improving project documentation, including the project aim and objectives.
+
+- **How AI suggestions were checked:**
+  - I reviewed suggested code and adapted it to the existing project structure rather than accepting it automatically.
+  - I ran `python manage.py check` to check the Django project configuration.
+  - I ran `python manage.py test accounts`; the accounts test suite completed with 9 tests passing.
+  - I ran `python manage.py migrate` and `python manage.py showmigrations` to apply and verify database migrations.
+  - I checked the application in the browser, including the restaurant search page, and captured a screenshot showing a search for “pizza” and the matching Casa Pizza result.
+  - I reviewed Git changes and submitted my work through the team's GitHub pull request workflow.
 
