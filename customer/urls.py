@@ -3,6 +3,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import cart_views, views
+from .reorder import repeat_order
 
 from .promotions import preview_promo
 from .cards import select_card
@@ -12,6 +13,7 @@ from .budget import budget_meals
 app_name = "customer"
 
 urlpatterns = [
+    path("order/<int:order_id>/repeat/", repeat_order, name="repeat_order"),
     path("checkout/promo/", preview_promo, name="preview_promo"),
     path("checkout/card/", select_card, name="select_card"),
     path("budget/", budget_meals, name="budget"),

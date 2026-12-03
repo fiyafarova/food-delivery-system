@@ -348,7 +348,7 @@
                         <td>{{ order.order_date|date:"d.m.Y H:i" }}</td>
                         <td>{% trans order.status %}</td>
                         <td class="text-end">{{ order.total_amount }} ₸</td>
-                        <td>{% if order.status == "Placed" %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer:cancel_order' order.pk %}">{% trans "Cancel order" %}</a>{% endif %}</td>
+                        <td class="align-middle"><div class="d-flex flex-nowrap justify-content-center align-items-center gap-2 px-2"><a class="btn btn-sm btn-bb-outline" href="{% url 'customer:repeat_order' order.pk %}">{% trans "Repeat order" %}</a>{% if order.status == "Placed" %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'customer:cancel_order' order.pk %}">{% trans "Cancel order" %}</a>{% endif %}</div></td>
                     </tr>
                     {% endfor %}
                     </tbody>

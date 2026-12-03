@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load i18n food_labels %}
+{% block title %}{% trans "Repeat order" %} — BiteBox{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:700px;color:var(--bb-orange-dark)">
+  <a href="{% url 'customer:profile' %}?tab=orders" class="d-inline-block mb-3">← {% trans "All my orders" %}</a>
+  <section class="border rounded-4 p-4 bg-white">
+    <h1 class="h3">{% trans "Repeat order" %} #{{ order.pk }}</h1>
+    <p class="text-muted">{{ order.restaurant.name }}</p>
+    <p>{% trans "Current menu prices apply. The previous promo code will not be applied automatically." %}</p>
+    {% if error %}<p class="text-danger" role="alert">{{ error }}</p>{% endif %}
+    {% if not order.restaurant.is_open %}<p role="alert">{% trans "This restaurant is currently closed." %}</p>{% endif %}
+    {% if skipped %}<p class="text-muted">{% trans "Unavailable dishes will not be added:" %} {% for name in skipped %}{{ name|food_label }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    {% if quantity_limited %}<p class="text-muted">{% trans "Quantities are limited to 20 per dish." %}</p>{% endif %}
+    <ul class="list-unstyled my-4">
+      {% for row in rows %}<li class="d-flex justify-content-between gap-3 border-bottom py-3"><span>{{ row.food.name|food_label }} × {{ row.quantity }}</span><strong class="text-nowrap">{{ row.total }}</strong></li>
+      {% empty %}<li>{% trans "No dishes from this order are currently available." %}</li>{% endfor %}
+    </ul>
+    {% if rows %}<p class="d-flex justify-content-between fw-bold">{% trans "Subtotal" %}<span>{{ total }}</span></p>{% endif %}
+    {% if can_repeat %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="confirmation" value="{{ confirmation }}">
+      {% if replace_required %}<p>{% trans "Your cart already contains dishes. Repeating this order will replace them." %}</p><input type="hidden" name="replace" value="1">{% endif %}
+      <div class="d-flex flex-wrap gap-3"><button class="btn" style="background:var(--bb-orange-dark);color:white;min-height:44px" type="submit">{% if replace_required %}{% trans "Replace cart and repeat" %}{% else %}{% trans "Add to cart" %}{% endif %}</button><a class="btn btn-outline-secondary" style="min-height:44px" href="{% url 'customer:cart' %}">{% trans "Keep my cart" %}</a></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
