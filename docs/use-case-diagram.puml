@@ -1,0 +1,51 @@
+@startuml
+left to right direction
+
+actor Customer
+actor "Restaurant Manager / Staff" as Staff
+actor Courier
+actor Admin
+
+rectangle "BiteBox Food Delivery System" {
+
+    usecase "Register / Login" as UC1
+    usecase "Search Restaurants\nand Dishes" as UC2
+    usecase "Place Order" as UC3
+    usecase "Pay for Order" as UC4
+    usecase "Apply Promo Code" as UC5
+    usecase "Track Order" as UC6
+
+    usecase "Manage Orders" as UC7
+    usecase "Update Order Status" as UC8
+
+    usecase "Assign Courier" as UC9
+    usecase "View Assigned Deliveries" as UC10
+    usecase "Update Delivery Status" as UC11
+    usecase "Complete Delivery" as UC12
+
+    usecase "Manage Users and System" as UC13
+}
+
+Customer --> UC1
+Customer --> UC2
+Customer --> UC3
+Customer --> UC4
+Customer --> UC5
+Customer --> UC6
+
+Staff --> UC1
+Staff --> UC7
+Staff --> UC8
+
+Courier --> UC1
+Courier --> UC10
+Courier --> UC11
+Courier --> UC12
+
+Admin --> UC13
+Admin --> UC9
+
+UC5 ..> UC3 : <<extend>>
+UC4 ..> UC3 : <<extend>>
+
+@enduml
