@@ -55,7 +55,12 @@ def checkout(request):
     cart = build_cart(request)
     cards = request.user.saved_cards.all()
     selected_card = cards.filter(pk=request.session.get(SELECTED_CARD_KEY)).first()
-    card_context = {"saved_cards": cards, "selected_card": selected_card}
+    saved_addresses = list(DeliveryAddress.objects.filter(profile__user=request.user).order_by('pk'))
+    profile_address = getattr(request.user, 'profile', None)
+    address_options = [{'id': str(a.pk), 'city': a.city, 'address': a.address} for a in saved_addresses]
+    if profile_address and profile_address.address and not any(a['address'] == profile_address.address and a['city'] == profile_address.city for a in address_options):
+        address_options.insert(0, {'id': 'profile', 'city': profile_address.city, 'address': profile_address.address})
+    card_context = {"saved_cards": cards, "selected_card": selected_card, "saved_addresses": address_options}
     ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
     if not cart["can_checkout"]:
         if ajax:
@@ -64,6 +69,12 @@ def checkout(request):
 
     if request.method == "POST":
         draft = {field: request.POST.get(field, "").strip() for field in CHECKOUT_FIELD_LIMITS}
+        address_id = request.POST.get('saved_address', '')
+        if address_id:
+            selected = next((a for a in address_options if a['id'] == address_id), None)
+            if selected is None:
+                raise Http404
+            draft.update(city=selected['city'], address=selected['address'])
         if any(len(draft[field]) > limit for field, limit in CHECKOUT_FIELD_LIMITS.items()):
             if ajax:
                 return JsonResponse({"saved": False}, status=400)
