@@ -95,25 +95,34 @@ The most important lesson was that AI can help during software development, but 
 
 Each team member should complete their own section with accurate information about their AI usage.
 
-### Fiyafarova
+### Sofiya Safarova
+
+- AI tools used: Claude Code (Claude, in the terminal and the desktop app).
+- Tasks supported by AI:
+  - Courier role: the courier pages, the delivery rules in `core/delivery.py` and the tests in `staff/test_courier.py`.
+  - Merging my courier branch with Aksunkar's courier API. Both branches had a migration called core 0005, so AI suggested keeping hers and adding `picked_up_at` in a new migration 0007 with `ADD COLUMN IF NOT EXISTS`.
+  - Admin panel (search, filters, menus inside the restaurant page, promo codes) and its tests in `staff/test_admin.py`.
+  - The top of the README, the architecture diagram, and first drafts of my parts of the reports.
+- How AI suggestions were checked:
+  - I ran all tests on the local Docker database after every change and only then pushed. Migrations were tried on a clean local database before Darya ran them on the shared Supabase database.
+  - Tests caught AI mistakes more than once. After the staff login redirect was changed, two old login tests failed and the redirect had to be done differently. `makemessages` rewrote about 1400 lines of the Russian translation file, so that change was thrown away and only the new strings were added.
+  - I went through every flow in the browser with the demo accounts: a manager assigns a courier, the courier marks "Picked up" and "Delivered", the admin opens every list in `/admin/`.
+  - I read every diff before committing and pushed myself. The rules in `core/delivery.py` were compared with our order statuses: a courier cannot pick up an order the kitchen has not started, or a cancelled one.
+  - In the reports I checked every commit link and rewrote the parts about my own work in my own words.
+
+### Darya Beloussova
 
 - AI tools used: To be confirmed by the team member.
 - Tasks supported by AI: To be completed.
 - How AI suggestions were checked: To be completed.
 
-### Beloussova-D
+### Dilnaz Tubekbayeva
 
-- AI tools used: To be confirmed by the team member.
-- Tasks supported by AI: To be completed.
-- How AI suggestions were checked: To be completed.
+- AI tools used: OpenAI Codex.
+- Tasks supported by AI: Assistance with BiteBox customer interface development, including navigation, restaurant menus, favourites, cart, checkout, profile, localisation, budget meal selection, promo codes, and order management. Also used for debugging and Git integration.
+- How AI suggestions were checked: I manually reviewed the code, checked its functionality, and made changes according to my own design decisions, including layouts, spacing, colours, buttons, and wording. I tested the implemented features in the browser. Automated testing resulted in 172 passing tests on PostgreSQL. The team's Promo model and courier functionality were preserved during integration.
 
-### Dilnaz-tdg
-
-- AI tools used: To be confirmed by the team member.
-- Tasks supported by AI: To be completed.
-- How AI suggestions were checked: To be completed.
-
-### Sayazhankk
+### Sayazhan Zekenova
 
 - AI tools used: To be confirmed by the team member.
 - Tasks supported by AI: To be completed.

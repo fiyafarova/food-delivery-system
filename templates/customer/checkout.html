@@ -115,6 +115,14 @@
                         <input id="checkout-address" name="address" maxlength="255" class="form-control" autocomplete="street-address" value="{{ draft.address|default:'' }}">
                     </div>
                     <div class="col-12">
+                        <label for="checkout-saved-address" class="form-label">{% trans "Or choose a saved address" %}</label>
+                        <select id="checkout-saved-address" name="saved_address" class="form-select">
+                            <option value="">{% trans "Enter an address manually" %}</option>
+                            {% for saved in saved_addresses %}<option value="{{ saved.id }}"{% if draft.address == saved.address and draft.city == saved.city %} selected{% endif %}>{{ saved.city }} · {{ saved.address }}</option>{% endfor %}
+                        </select>
+                        {% if not saved_addresses %}<p class="small text-muted mt-2">{% trans "No saved addresses yet." %}</p>{% endif %}
+                    </div>
+                    <div class="col-12">
                         <label for="checkout-comment" class="form-label">{% if checkout_language == "ru" %}Комментарий для курьера{% else %}Note for the courier{% endif %}</label>
                         <textarea id="checkout-comment" name="comment" class="form-control" rows="2" maxlength="500">{{ draft.comment|default:'' }}</textarea>
                     </div>
@@ -241,6 +249,7 @@
     </div>
 </div>
 
+{{ saved_addresses|json_script:"checkout-saved-addresses" }}
 <script>
     (() => {
         const checkout = document.getElementById("checkout-page");
@@ -413,6 +422,20 @@
         const draftStatus = document.getElementById("checkout-draft-status");
         const saveDraft = draft.querySelector('button[type="submit"]');
         draft.addEventListener("input", () => { draftStatus.textContent = ""; });
+        let queuedAddressSave = false;
+        const savedAddress = document.getElementById('checkout-saved-address');
+        const addressOptions = JSON.parse(document.getElementById('checkout-saved-addresses').textContent);
+        savedAddress.addEventListener('change', () => {
+            const selected = addressOptions.find(a => a.id === savedAddress.value);
+            if (!selected) return;
+            document.getElementById('checkout-city').value = selected.city;
+            document.getElementById('checkout-address').value = selected.address;
+            if (saveDraft.disabled) queuedAddressSave = true;
+            else draft.requestSubmit();
+        });
+        for (const field of ['checkout-city', 'checkout-address']) {
+            document.getElementById(field).addEventListener('input', () => { savedAddress.value = ''; });
+        }
         draft.addEventListener("submit", async (event) => {
             event.preventDefault();
             if (saveDraft.disabled) return;
@@ -429,6 +452,10 @@
                 draftStatus.textContent = draftStatus.dataset.error;
             } finally {
                 saveDraft.disabled = false;
+                if (queuedAddressSave) {
+                    queuedAddressSave = false;
+                    draft.requestSubmit();
+                }
             }
         });
 

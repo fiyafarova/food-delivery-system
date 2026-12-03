@@ -86,6 +86,7 @@ CHECKOUT_FIELD_LIMITS = {
 }
 
 
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def checkout(request):
@@ -96,9 +97,45 @@ def checkout(request):
         pk=request.session.get(SELECTED_CARD_KEY)
     ).first()
 
+    saved_addresses = list(
+        DeliveryAddress.objects
+        .filter(profile__user=request.user)
+        .order_by("pk")
+    )
+
+    profile_address = getattr(request.user, "profile", None)
+
+    address_options = [
+        {
+            "id": str(address.pk),
+            "city": address.city,
+            "address": address.address,
+        }
+        for address in saved_addresses
+    ]
+
+    if (
+        profile_address
+        and profile_address.address
+        and not any(
+            address["address"] == profile_address.address
+            and address["city"] == profile_address.city
+            for address in address_options
+        )
+    ):
+        address_options.insert(
+            0,
+            {
+                "id": "profile",
+                "city": profile_address.city,
+                "address": profile_address.address,
+            },
+        )
+
     card_context = {
         "saved_cards": cards,
         "selected_card": selected_card,
+        "saved_addresses": address_options,
     }
 
     ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
@@ -116,6 +153,26 @@ def checkout(request):
             field: request.POST.get(field, "").strip()
             for field in CHECKOUT_FIELD_LIMITS
         }
+
+        address_id = request.POST.get("saved_address", "")
+
+        if address_id:
+            selected = next(
+                (
+                    address
+                    for address in address_options
+                    if address["id"] == address_id
+                ),
+                None,
+            )
+
+            if selected is None:
+                raise Http404
+
+            draft.update(
+                city=selected["city"],
+                address=selected["address"],
+            )
 
         if any(
             len(draft[field]) > limit
@@ -147,11 +204,7 @@ def checkout(request):
     draft = request.session.get(CHECKOUT_DRAFT_KEY)
 
     if draft is None:
-        profile = (
-            getattr(request.user, "profile", None)
-            if request.user.is_authenticated
-            else None
-        )
+        profile = getattr(request.user, "profile", None)
         draft = {
             field: getattr(profile, field, "")
             for field in CHECKOUT_FIELD_LIMITS
@@ -166,6 +219,7 @@ def checkout(request):
             **card_context,
         },
     )
+
 
 
 @login_required
