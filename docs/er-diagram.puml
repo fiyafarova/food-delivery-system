@@ -92,9 +92,12 @@ entity "FoodOrder" as foodorder {
   --
   *customer_id : int <<FK>>
   *restaurant_id : int <<FK>>
+  payment_card_id : int <<FK, NULL>>
   order_date : datetime
   status : varchar(20)
   total_amount : decimal(10,2)
+  promo_code : varchar(30)
+discount_amount : decimal(10,2)
 }
 
 entity "OrderItem" as orderitem {
@@ -129,8 +132,36 @@ entity "Delivery" as delivery {
   delivered_at : datetime
 }
 
+entity "Promo" as promo {
+  *id : int <<PK>>
+  --
+  code : varchar(30) <<UK>>
+  discount_type : varchar(20)
+  discount_value : decimal(8,2)
+  is_active : boolean
+  valid_from : datetime
+  valid_until : datetime
+}
+
+entity "TemporaryPassword" as temppw {
+  *id : int <<PK>>
+  --
+  *user_id : int <<FK, UK>>
+  created_by_id : int <<FK>>
+  created_at : datetime
+}
+
+entity "SavedCard" as savedcard {
+  *id : int <<PK>>
+  --
+  nickname : varchar(50)
+  brand : varchar(20)
+  last4 : varchar(4)
+  *user_id : int <<FK>>
+}
+
 ' ---------- Relationships ----------
-user      ||--||  profile       : has profile
+user      ||--o{  profile       : has profile
 profile   ||--o{  daddr         : saved addresses
 user      |o--o|  customer      : has customer
 user      ||--o{  restaurant    : owns
@@ -145,5 +176,9 @@ fooditem  ||--o{  orderitem     : ordered as
 foodorder ||--o|  payment       : paid by
 foodorder ||--o|  delivery      : delivered by
 user      |o--o{  delivery      : courier for
+user ||--o| temppw : must change password
+user |o--o{ temppw : created by
+user ||--o{ savedcard : saves cards
+savedcard |o--o{ foodorder : used for orders
 
 @enduml
