@@ -81,6 +81,7 @@ class OrderMilestoneTests(TestCase):
 
         page = staff_client.get(reverse("staff:order_detail", args=[order_id]))
         self.assertEqual(page.context["total"], Decimal("6800.00"))
+        post_json(self.client, reverse("create_payment", args=[order_id]), {"payment_method": "Cash"})
         staff_client.post(reverse("staff:change_status", args=[order_id]), {"status": "Preparing"})
 
         details = self.client.get(reverse("order_details", args=[order_id])).json()

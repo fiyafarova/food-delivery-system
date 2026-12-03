@@ -3,7 +3,7 @@ from django.contrib.auth.models import Group
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from core.models import Customer, FoodOrder, OrderItem
+from core.models import Customer, FoodOrder, OrderItem, Payment
 from restaurants.models import FoodItem, Restaurant
 
 from .permissions import STAFF_GROUP
@@ -89,6 +89,7 @@ class StaffTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_allowed_status_change_is_saved(self):
+        Payment.objects.create(order_id=101, amount=6800, payment_method="Cash")
         self.change(101, "Preparing")
         self.assertEqual(status_of(101), "Preparing")
         response = self.client.get(reverse("staff:order_detail", args=[101]))

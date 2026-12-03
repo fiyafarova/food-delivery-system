@@ -84,6 +84,10 @@ class Customer(models.Model):
 
 
 class FoodOrder(models.Model):
+    payment_card = models.ForeignKey(
+        "accounts.SavedCard", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="orders",
+    )
     class Status(models.TextChoices):
         PLACED = "Placed"
         PREPARING = "Preparing"

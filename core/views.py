@@ -5,6 +5,7 @@ from .models import Promo
 from django.utils import timezone
 from decimal import Decimal
 from .statuses import TRANSITIONS, STATUSES
+from .order_workflow import transition_order, OrderTransitionError
 from . import delivery as delivery_rules
 
 from django.contrib.auth import get_user_model
@@ -15,6 +16,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET, require_POST
 from django.db import transaction
 
+from accounts.models import SavedCard
 from customer import cart as shared_cart
 from restaurants.models import FoodItem
 
@@ -263,7 +265,11 @@ def create_order(request):
     except CustomerDataError as error:
         return JsonResponse({"error": str(error)}, status=400)
 
+    card_id = data.get("card_id")
+    if card_id is not None and (isinstance(card_id, bool) or len(str(card_id)) > 18 or not str(card_id).isascii() or not str(card_id).isdigit()):
+        return JsonResponse({"error": "Invalid card selection."}, status=400)
     with transaction.atomic():
+        card = get_object_or_404(SavedCard.objects.select_for_update(), user=request.user, pk=card_id) if card_id is not None else None
         total = Decimal("0.00")
 
         for food, quantity in lines:
@@ -282,6 +288,7 @@ def create_order(request):
         final_total = total - discount_amount
 
         order = FoodOrder.objects.create(
+            payment_card=card,
             customer=customer,
             restaurant_id=restaurants.pop(),
             status="Placed",
@@ -442,39 +449,10 @@ def update_order_status(request, order_id):
             status=400
         )
 
-    payment = Payment.objects.filter(order=order).first()
-
-    # Payment must exist before the order can leave Placed.
-    if order.status == "Placed" and new_status != "Placed":
-        if payment is None:
-            return JsonResponse(
-                {"error": "Payment record is required."},
-                status=400
-            )
-
-        # Card payments must be completed first.
-        # Cash payments do not need to be marked as Paid.
-        if (
-            payment.payment_method == "Card"
-            and payment.payment_status != "Paid"
-        ):
-            return JsonResponse(
-                {"error": "Card payment must be completed first."},
-                status=400
-            )
-
-    with transaction.atomic():
-        order.status = new_status
-        order.save(update_fields=["status"])
-
-        if new_status == "Cancelled" and payment is not None:
-            payment.payment_status = "Refunded"
-            payment.save(update_fields=["payment_status"])
-
-        delivery = Delivery.objects.filter(order=order).first()
-        if new_status == "Delivered" and delivery is not None:
-            delivery_rules.finish(delivery)  # same as the staff website: close the delivery too
-
+    try:
+        order = transition_order(order.pk, new_status, expected_status=order.status)
+    except OrderTransitionError as error:
+        return JsonResponse({"error": str(error)}, status=400)
 
     return JsonResponse({
         "message": "Order status updated successfully.",
