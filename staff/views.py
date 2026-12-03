@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from core.delivery import DeliveryError, assign_courier as give_to_courier, can_assign, finish
+from core.order_workflow import transition_order, OrderTransitionError
 from core.models import Delivery, FoodOrder
 from restaurants.models import FoodItem
 
@@ -57,8 +58,8 @@ def find_order(user, order_id):
 
 
 def order_total(order):
-    """The total is calculated from the order lines: sum of quantity * unit_price."""
-    return sum(line.quantity * line.unit_price for line in order.items.all())
+    """Order line prices minus the discount saved when the order was created."""
+    return max(0, sum(line.quantity * line.unit_price for line in order.items.all()) - order.discount_amount)
 
 
 @staff_required
@@ -133,12 +134,12 @@ def change_status(request, order_id):
     elif new_status not in TRANSITIONS.get(order.status, []):
         messages.warning(request, _("This status change is not allowed."))
     else:
-        order.status = new_status
-        order.save(update_fields=["status"])
-        delivery = Delivery.objects.filter(order=order).first()
-        if new_status == FoodOrder.Status.DELIVERED and delivery:
-            finish(delivery)  # the restaurant closed the order itself: close the delivery too
-        messages.success(request, _("Order status changed."))
+        try:
+            transition_order(order.pk, new_status, expected_status=order.status)
+        except OrderTransitionError as error:
+            messages.warning(request, str(error))
+        else:
+            messages.success(request, _("Order status changed."))
     return redirect("staff:order_detail", order_id=order_id)
 
 
