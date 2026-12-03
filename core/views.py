@@ -450,9 +450,18 @@ def update_order_status(request, order_id):
         )
 
     try:
-        order = transition_order(order.pk, new_status, expected_status=order.status)
+        order = transition_order(
+            order.pk,
+            new_status,
+            expected_status=order.status
+        )
     except OrderTransitionError as error:
-        return JsonResponse({"error": str(error)}, status=400)
+        return JsonResponse(
+            {"error": str(error)},
+            status=400
+        )
+
+
 
     return JsonResponse({
         "message": "Order status updated successfully.",
