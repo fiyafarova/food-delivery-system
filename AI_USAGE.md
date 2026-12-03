@@ -95,7 +95,7 @@ The most important lesson was that AI can help during software development, but 
 
 Each team member should complete their own section with accurate information about their AI usage.
 
-### Fiyafarova
+### Sofiya Safarova
 
 - AI tools used: Claude Code (Claude, in the terminal and the desktop app).
 - Tasks supported by AI:
@@ -110,19 +110,19 @@ Each team member should complete their own section with accurate information abo
   - I read every diff before committing and pushed myself. The rules in `core/delivery.py` were compared with our order statuses: a courier cannot pick up an order the kitchen has not started, or a cancelled one.
   - In the reports I checked every commit link and rewrote the parts about my own work in my own words.
 
-### Beloussova-D
+### Darya Beloussova
 
 - AI tools used: To be confirmed by the team member.
 - Tasks supported by AI: To be completed.
 - How AI suggestions were checked: To be completed.
 
-### Dilnaz-tdg
+### Dilnaz Tubekbayeva
 
-- AI tools used: To be confirmed by the team member.
-- Tasks supported by AI: To be completed.
-- How AI suggestions were checked: To be completed.
+- AI tools used: OpenAI Codex.
+- Tasks supported by AI: Assistance with BiteBox customer interface development, including navigation, restaurant menus, favourites, cart, checkout, profile, localisation, budget meal selection, promo codes, and order management. Also used for debugging and Git integration.
+- How AI suggestions were checked: I manually reviewed the code, checked its functionality, and made changes according to my own design decisions, including layouts, spacing, colours, buttons, and wording. I tested the implemented features in the browser. Automated testing resulted in 172 passing tests on PostgreSQL. The team's Promo model and courier functionality were preserved during integration.
 
-### Sayazhankk
+### Sayazhan Zekenova
 
 - AI tools used: To be confirmed by the team member.
 - Tasks supported by AI: To be completed.
