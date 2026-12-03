@@ -27,13 +27,31 @@ class Restaurant(models.Model):
     city = models.CharField(max_length=100, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     is_open = models.BooleanField(default=True)
+    opens_at = models.TimeField(null=True, blank=True)
+    closes_at = models.TimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-created_at']
-
     def __str__(self):
         return self.name
+
+    def is_open_now(self, now=None):
+        if not self.is_open:
+            return False
+
+        if not (self.opens_at and self.closes_at):
+            return True
+
+        from django.utils import timezone
+        now = now or timezone.localtime().time()
+
+        if self.opens_at <= self.closes_at:
+            return self.opens_at <= now < self.closes_at
+
+        return now >= self.opens_at or now < self.closes_at
+
+
 
 
 class FoodItem(models.Model):

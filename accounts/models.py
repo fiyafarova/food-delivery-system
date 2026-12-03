@@ -6,12 +6,17 @@ from django.utils.translation import gettext_lazy as _
 class User(AbstractUser):
     class Role(models.TextChoices):
         CUSTOMER = 'customer', 'Customer'
+        EMPLOYEE = 'employee', 'Restaurant Employee'
+        COURIER = 'courier', 'Courier'
         OWNER = 'owner', 'Restaurant Owner'
         ADMIN = 'admin', 'Admin'
-        COURIER = 'courier', 'Courier'
 
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.CUSTOMER)
+
+    @property
+    def is_restaurant_owner(self):
+        return self.is_superuser or self.role in (self.Role.OWNER, self.Role.ADMIN)
 
     @property
     def is_restaurant_owner(self):
