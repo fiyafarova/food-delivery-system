@@ -62,3 +62,39 @@ class AdminAccessTests(TestCase):
             self.client.force_login(user)
             with self.subTest(user=user.username):
                 self.assertEqual(self.client.get(reverse("admin:index")).status_code, 302)
+
+
+class AdminReviewTests(TestCase):
+    """Food reviews in the admin, and the "Deliveries" label."""
+
+    def setUp(self):
+        from core.models import Customer, FoodReview
+
+        make_test_data()
+        self.client.force_login(make_user("boss", role="admin", is_staff=True, is_superuser=True))
+        customer = Customer.objects.order_by("pk").first()
+        FoodReview.objects.create(customer=customer, food_item_id=1, rating=5, comment="Great crust")
+        FoodReview.objects.create(customer=customer, food_item_id=2, rating=2, comment="Too dry")
+
+    def reviews(self, **params):
+        response = self.client.get(reverse("admin:core_foodreview_changelist"), params)
+        self.assertEqual(response.status_code, 200)
+        return [r.food_item.name for r in response.context["cl"].result_list]
+
+    def test_food_reviews_are_in_the_admin(self):
+        from core.models import FoodReview
+
+        self.assertIn(FoodReview, admin.site._registry)
+        self.assertCountEqual(self.reviews(), ["Pizza", "Burger"])
+
+    def test_search_reviews_by_dish_and_comment(self):
+        self.assertEqual(self.reviews(q="pizz"), ["Pizza"])
+        self.assertEqual(self.reviews(q="dry"), ["Burger"])
+
+    def test_filter_reviews_by_rating(self):
+        self.assertEqual(self.reviews(rating__exact="2"), ["Burger"])
+
+    def test_admin_says_deliveries(self):
+        response = self.client.get(reverse("admin:index"))
+        self.assertContains(response, "Deliveries")
+        self.assertNotContains(response, "Deliverys")
