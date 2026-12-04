@@ -321,6 +321,7 @@ class Delivery(models.Model):
 
     class Meta:
         db_table = "delivery"
+        verbose_name_plural = "deliveries"
 
     def __str__(self):
         return f"Delivery #{self.delivery_id}"

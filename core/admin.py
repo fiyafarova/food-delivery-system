@@ -5,6 +5,7 @@ from .models import (
     Customer,
     Delivery,
     FoodOrder,
+    FoodReview,
     OrderItem,
     Payment,
     Promo,
@@ -95,3 +96,16 @@ class PromoAdmin(admin.ModelAdmin):
     list_filter = ("is_active", "discount_type")
     list_editable = ("is_active",)
     search_fields = ("code",)
+
+
+@admin.register(FoodReview)
+class FoodReviewAdmin(admin.ModelAdmin):
+    list_display = ("review_id", "food_item", "restaurant", "customer", "rating", "created_at")
+    list_filter = ("rating", "food_item__restaurant", "created_at")
+    search_fields = ("food_item__name", "customer__name", "comment")
+    list_select_related = ("food_item__restaurant", "customer")
+    readonly_fields = ("created_at", "updated_at")
+
+    @admin.display(description="Restaurant", ordering="food_item__restaurant__name")
+    def restaurant(self, review):
+        return review.food_item.restaurant

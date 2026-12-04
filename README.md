@@ -32,7 +32,7 @@ Stack: Python 3.12+, Django 6, Django REST Framework (JWT), PostgreSQL 16 (Docke
 
 | Component | Status | Where |
 |---|---|---|
-| 5+ functions | Works | 1. registration and login with roles (customer, employee, manager, courier, admin); 2. menu, cart and checkout; 3. payment with promo codes; 4. order tracking for the customer; 5. order processing for restaurant staff; 6. courier assignment and delivery; 7. favorites and the budget meal picker |
+| 5+ functions | Works | 1. registration and login with roles (customer, employee, manager, courier, admin); 2. menu, cart and checkout; 3. payment with promo codes; 4. order tracking for the customer; 5. order processing for restaurant staff; 6. courier assignment and delivery; 7. favorites and the budget meal picker; 8. food reviews: a customer rates dishes from a delivered order from 1 to 5 stars, with an optional comment |
 | Multi-language | Works (English, Russian) | language switcher in the header, `locale/ru/`, `LANGUAGES` in `config/settings.py` |
 | Search | Works | search of restaurants and dishes on the menu page; API `/api/search/?q=pizza` (`restaurants/views.py`) |
 | Admin panel | Works | `/admin/` (log in as `admin_demo`): users and roles, restaurants with their menus, dishes, orders with their items, payments, deliveries, promo codes; search and filters on every list. Staff pages `/staff/managers/` and `/staff/couriers/` for registering accounts |
