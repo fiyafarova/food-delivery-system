@@ -9,9 +9,10 @@ from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent.parent  # src/
+REPO_DIR = BASE_DIR.parent  # repository root: README, .env, docker-compose.yml
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(REPO_DIR / ".env")
 
 # Development defaults. Never use these values in a real deployment.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-change-me")

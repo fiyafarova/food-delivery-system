@@ -7,13 +7,13 @@ No existing courier migrations, courier roles, Promo model, or delivery rules ar
 ## Shared rules
 
 - Customers can cancel only their own Placed orders.
-- Staff and the API follow core/statuses.py transitions.
+- Staff and the API follow src/core/statuses.py transitions.
 - Only Placed → Preparing requires a payment record. Card payments must be Paid;
   Cash payments may remain Pending, matching the existing API rule.
 - Cancellation does not require payment. An existing payment becomes Refunded.
-- core/order_workflow.py handles status checks, row locking and payment updates
+- src/core/order_workflow.py handles status checks, row locking and payment updates
   for staff, API and customer cancellation. Delivered still closes the delivery
-  through the team's core/delivery.py finish function.
+  through the team's src/core/delivery.py finish function.
 - Saved cards contain only a nickname, brand and last four digits. Choosing a
   card is not charging it and does not create a Payment record.
 
@@ -42,6 +42,7 @@ this integration does not apply anything to Supabase.
 Run against PostgreSQL after it is available:
 
 ```bash
+cd src
 python manage.py makemigrations --check --dry-run
 python manage.py migrate --plan
 python manage.py test --noinput

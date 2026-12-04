@@ -2,14 +2,14 @@
 
 The demo data is created by two Django commands, so it always matches the current tables.
 Both are safe to run again: existing rows are reused, nothing is duplicated.
-Run them after `python manage.py migrate` on a local database.
+Run them from the `src/` folder (`cd src`) after `python manage.py migrate` on a local database.
 
 ```bash
 python manage.py seed_demo          # restaurants, dishes, customers, orders
 python manage.py create_demo_users  # demo accounts for every role
 ```
 
-Code: `core/management/commands/seed_demo.py` and `staff/management/commands/create_demo_users.py`.
+Code: `src/core/management/commands/seed_demo.py` and `src/staff/management/commands/create_demo_users.py`.
 
 ## What `seed_demo` creates
 
@@ -32,7 +32,7 @@ Restaurants (owner: `owner_demo`), 11 dishes:
 
 ## Promo codes
 
-Created by the migration `core/migrations/0009_seed_checkout_promos.py` (no command needed):
+Created by the migration `src/core/migrations/0009_seed_checkout_promos.py` (no command needed):
 BITE5, BITE10, LUNCH15, TASTY20, BITE25 (5-25 % off).
 
 ## Demo accounts (`create_demo_users`)

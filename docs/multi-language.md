@@ -2,7 +2,7 @@
 
 | Component | Status | What is done | Link to the code in GitHub |
 |---|---|---|---|
-| **Multi-language** | **Works — English and Russian** | English and Russian interfaces with a working language switcher. Customer pages were verified in both languages through automated checks. | [English source templates](https://github.com/fiyafarova/food-delivery-system/tree/main/templates) · [Russian translations](https://github.com/fiyafarova/food-delivery-system/tree/main/locale/ru/LC_MESSAGES) · [Language switcher](https://github.com/fiyafarova/food-delivery-system/blob/main/templates/base.html) |
+| **Multi-language** | **Works — English and Russian** | English and Russian interfaces with a working language switcher. Customer pages were verified in both languages through automated checks. | [English source templates](https://github.com/fiyafarova/food-delivery-system/tree/main/src/templates) · [Russian translations](https://github.com/fiyafarova/food-delivery-system/tree/main/src/locale/ru/LC_MESSAGES) · [Language switcher](https://github.com/fiyafarova/food-delivery-system/blob/main/src/templates/base.html) |
 
 ## Screenshots
 
