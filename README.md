@@ -33,8 +33,8 @@ Stack: Python 3.12+, Django 6, Django REST Framework (JWT), PostgreSQL 16 (Docke
 | Component | Status | Where |
 |---|---|---|
 | 5+ functions | Works | 1. registration and login with roles (customer, employee, manager, courier, admin); 2. menu, cart and checkout; 3. payment with promo codes; 4. order tracking for the customer; 5. order processing for restaurant staff; 6. courier assignment and delivery; 7. favorites and the budget meal picker; 8. food reviews: a customer rates dishes from a delivered order from 1 to 5 stars, with an optional comment |
-| Multi-language | Works (English, Russian) | language switcher in the header, `locale/ru/`, `LANGUAGES` in `config/settings.py` |
-| Search | Works | search of restaurants and dishes on the menu page; API `/api/search/?q=pizza` (`restaurants/views.py`) |
+| Multi-language | Works (English, Russian) | language switcher in the header, `src/locale/ru/`, `LANGUAGES` in `src/config/settings.py` |
+| Search | Works | search of restaurants and dishes on the menu page; API `/api/search/?q=pizza` (`src/restaurants/views.py`) |
 | Admin panel | Works | `/admin/` (log in as `admin_demo`): users and roles, restaurants with their menus, dishes, orders with their items, payments, deliveries, promo codes; search and filters on every list. Staff pages `/staff/managers/` and `/staff/couriers/` for registering accounts |
 
 Project documents (aim, objectives, competitors, SWOT, use-case and ER diagrams) are in [`docs/`](docs/).
@@ -55,30 +55,33 @@ python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-# 3. Create the tables (schema "food_delivery") and the group "Restaurant staff"
+# 3. Go to the code folder (all manage.py commands run from src/)
+cd src
+
+# 4. Create the tables (schema "food_delivery") and the group "Restaurant staff"
 python manage.py migrate
 
-# 4. Demo data: 3 restaurants, 11 dishes, 4 customers, 4 orders (safe to run again)
+# 5. Demo data: 3 restaurants, 11 dishes, 4 customers, 4 orders (safe to run again)
 python manage.py seed_demo
 
-# 5. Demo accounts for every role (see "Demo accounts" below), password: BiteBox-demo-2026
+# 6. Demo accounts for every role (see "Demo accounts" below), password: BiteBox-demo-2026
 python manage.py create_demo_users
 
-# 6. Start the server
+# 7. Start the server
 python manage.py runserver
 ```
 
-Optional, the SQL script on top of the same tables (total trigger, `order_summary` view, PostgreSQL roles), run after `migrate`:
+Optional, the SQL script on top of the same tables (total trigger, `order_summary` view, PostgreSQL roles), run after `migrate` from the repository root:
 
 ```bash
 docker exec -i fooddelivery-db psql -U fooddelivery -d fooddelivery < database/food_delivery_database.sql
 ```
 
-Run the tests: `python manage.py test`
+Run the tests (in `src/`): `python manage.py test`
 
 > If `migrate` fails with `InconsistentMigrationHistory ... accounts.0001_initial`, your local
 > database was created before the custom `accounts.User` model. Reset the local Docker database
-> (this deletes its data): `docker compose down -v && docker compose up -d && python manage.py migrate`.
+> (this deletes its data), from the repository root: `docker compose down -v && docker compose up -d && cd src && python manage.py migrate`.
 
 ## Pages
 
@@ -97,7 +100,7 @@ Run the tests: `python manage.py test`
 | http://127.0.0.1:8000/staff/couriers/ | register couriers | admins |
 | http://127.0.0.1:8000/admin/ | Django admin (users, roles, data) | admin only |
 | http://127.0.0.1:8000/api/ | REST API: accounts, restaurants (see below) | depends on the endpoint |
-| http://127.0.0.1:8000/core/ | JSON API: cart, orders, payments, delivery (`core/urls.py`) | see "Who sees which order" |
+| http://127.0.0.1:8000/core/ | JSON API: cart, orders, payments, delivery (`src/core/urls.py`) | see "Who sees which order" |
 
 ## Restaurants, dishes and orders
 
@@ -105,7 +108,7 @@ Run the tests: `python manage.py test`
 - **One order = one restaurant.** The cart only accepts dishes from one restaurant: adding a dish from
   another restaurant asks to replace the cart (HTTP 409 in the API, `"replace": true` to confirm).
   `FoodOrder.restaurant` stores the restaurant; an order line with a dish from another restaurant is rejected.
-- There is one cart for the site (`customer/cart.py`); the `/core/cart/...` API uses the same cart.
+- There is one cart for the site (`src/customer/cart.py`); the `/core/cart/...` API uses the same cart.
 - **Staff see only their restaurants:** employees see restaurants where they are in *Restaurant → staff*
   (set in `/admin/`), owners see their own restaurants, admins see all.
 
@@ -132,7 +135,7 @@ Run the tests: `python manage.py test`
 - A courier sees only their own deliveries; someone else's delivery → 404; restaurant pages → 403.
 - A cancelled order cannot be picked up or delivered (the courier sees "cancelled").
 - If staff set the order to *Delivered* themselves, the delivery is closed too.
-- The rules are in `core/delivery.py` (one place for the website and the API).
+- The rules are in `src/core/delivery.py` (one place for the website and the API).
 - API: `POST /core/orders/<id>/delivery/` (create), `POST /core/deliveries/<id>/assign/`
   `{"courier_id": ...}` (manager), `POST /core/deliveries/<id>/status/` `{"delivery_status": "Picked Up" | "Delivered"}`
   (the courier or a manager), `GET /core/deliveries/mine/` (courier).
@@ -208,18 +211,21 @@ Other endpoints: `/api/auth/token/refresh/`, `/api/auth/change-password/`, `/api
 
 | Folder | What it contains |
 |---|---|
-| `core/` | Order models (Customer, FoodOrder, OrderItem, Payment, Delivery) + JSON API, `seed_demo` |
-| `accounts/`, `restaurants/` | Custom User, registration/JWT; Restaurant, Category, **FoodItem (the only dish table)**, search API |
+| `src/config/`, `src/manage.py` | Django settings and URLs; run every `manage.py` command from `src/` |
+| `src/core/` | Order models (Customer, FoodOrder, OrderItem, Payment, Delivery) + JSON API, `seed_demo` |
+| `src/accounts/`, `src/restaurants/` | Custom User, registration/JWT; Restaurant, Category, **FoodItem (the only dish table)**, search API |
 | `database/` | SQL: schema, total trigger, `order_summary` view, PostgreSQL roles |
-| `customer/` | Client pages: menu, cart, checkout, order status |
-| `staff/` | Staff pages: orders, order details, menu availability, accounts, couriers |
-| `templates/` | `base.html` (shared layout and language switcher) + page templates |
-| `static/vendor/bootstrap/` | Bootstrap stored locally, so the demo works offline |
-| `locale/` | Translation files (English + Russian) |
+| `src/customer/` | Client pages: menu, cart, checkout, order status |
+| `src/staff/` | Staff pages: orders, order details, menu availability, accounts, couriers |
+| `src/templates/` | `base.html` (shared layout and language switcher) + page templates |
+| `src/static/vendor/bootstrap/` | Bootstrap stored locally, so the demo works offline |
+| `src/locale/` | Translation files (English + Russian) |
+| `docs/` | Aim and objectives, competitors, SWOT, use-case, ER and architecture diagrams, screenshots |
+| `seed/` | How to load the demo data |
 
 ## Team rules
 
 - One branch per feature (`customer-ui`, `staff-ui`, `backend-models`, ...). Do not push directly to `main`.
 - Every change goes through a pull request reviewed by one other member.
-- Shared files (`templates/base.html`, `config/settings.py`) are changed only after agreement in the team chat.
+- Shared files (`src/templates/base.html`, `src/config/settings.py`) are changed only after agreement in the team chat.
 - Code you submit must be code you can explain. In the pull request, write what AI generated and what you changed.
