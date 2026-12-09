@@ -23,7 +23,7 @@
        href="{% url 'staff:orders' %}">{% trans "All" %}</a>
     {% for status in statuses %}
     <a class="btn btn-sm {% if current_status == status %}btn-dark{% else %}btn-outline-dark{% endif %}"
-       href="{% url 'staff:orders' %}?status={{ status }}">{{ status }}</a>
+       href="{% url 'staff:orders' %}?status={{ status }}">{% translate status %}</a>
     {% endfor %}
 </div>
 
@@ -45,11 +45,24 @@
         <td>{{ order.restaurant }}</td>
         <td>{{ order.customer }}</td>
         <td>{{ order.total }} ₸</td>
-        <td><span class="badge text-bg-{{ order.badge }}">{{ order.status }}</span></td>
+        <td><span class="badge text-bg-{{ order.badge }}">{% translate order.status %}</span></td>
     </tr>
     {% endfor %}
     </tbody>
 </table>
+{% if page.has_other_pages %}
+<nav aria-label="{% trans "Order pages" %}">
+    <ul class="pagination">
+        {% if page.has_previous %}
+        <li class="page-item"><a class="page-link" href="?{% if current_status %}status={{ current_status }}&amp;{% endif %}page={{ page.previous_page_number }}">{% trans "Previous" %}</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">{% blocktrans with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktrans %}</span></li>
+        {% if page.has_next %}
+        <li class="page-item"><a class="page-link" href="?{% if current_status %}status={{ current_status }}&amp;{% endif %}page={{ page.next_page_number }}">{% trans "Next" %}</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
 {% else %}
 <p class="text-muted">{% trans "No orders with this status." %}</p>
 {% endif %}

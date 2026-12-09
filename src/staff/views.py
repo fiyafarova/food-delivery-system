@@ -11,6 +11,7 @@ and each user sees only the restaurants returned by restaurants_for(user).
 from core.statuses import TRANSITIONS, STATUSES
 
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -34,6 +35,8 @@ from .permissions import is_manager, manager_required, restaurants_for, staff_re
 #     "Delivered": [],
 #     "Cancelled": [],
 # }
+
+ORDERS_PER_PAGE = 20  # staff order list
 
 # Bootstrap colour of the status badge
 BADGES = {
@@ -69,7 +72,8 @@ def orders(request):
     if status in STATUSES:
         queryset = queryset.filter(status=status)
 
-    # newest first (a bigger id means a newer order)
+    # newest first (a bigger id means a newer order), ORDERS_PER_PAGE on a page
+    page = Paginator(queryset.order_by("-order_id"), ORDERS_PER_PAGE).get_page(request.GET.get("page"))
     shown = [
         {
             "id": order.order_id,
@@ -79,11 +83,12 @@ def orders(request):
             "status": order.status,
             "badge": BADGES.get(order.status, "secondary"),
         }
-        for order in queryset.order_by("-order_id")
+        for order in page.object_list
     ]
     return render(request, "staff/orders.html", {
         **account_links(request.user),
         "orders": shown,
+        "page": page,
         "statuses": STATUSES,
         "current_status": status,
     })
