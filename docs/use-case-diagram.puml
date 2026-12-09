@@ -1,3 +1,4 @@
+
 @startuml
 left to right direction
 
@@ -14,6 +15,7 @@ rectangle "BiteBox Food Delivery System" {
     usecase "Pay for Order" as UC4
     usecase "Apply Promo Code" as UC5
     usecase "Track Order" as UC6
+    usecase "Review Food" as UC14
 
     usecase "Manage Orders" as UC7
     usecase "Update Order Status" as UC8
@@ -32,6 +34,7 @@ Customer --> UC3
 Customer --> UC4
 Customer --> UC5
 Customer --> UC6
+Customer --> UC14
 
 Staff --> UC1
 Staff --> UC7

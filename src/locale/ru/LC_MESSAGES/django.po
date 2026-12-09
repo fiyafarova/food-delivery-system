@@ -1091,3 +1091,36 @@ msgstr "Сохранённых адресов пока нет."
 
 msgid "Manage addresses in profile"
 msgstr "Управление адресами в профиле"
+
+msgid "Rate this dish"
+msgstr "Оцените это блюдо"
+
+msgid "Update your review"
+msgstr "Изменить отзыв"
+
+msgid "Your rating"
+msgstr "Ваша оценка"
+
+msgid "Your comment"
+msgstr "Ваш комментарий"
+
+msgid "Share your experience with this dish..."
+msgstr "Поделитесь впечатлениями об этом блюде..."
+
+msgid "Update review"
+msgstr "Обновить отзыв"
+
+msgid "Submit review"
+msgstr "Отправить отзыв"
+
+msgid "Please select a rating."
+msgstr "Пожалуйста, выберите оценку."
+
+msgid "Rating must be between 1 and 5."
+msgstr "Оценка должна быть от 1 до 5."
+
+msgid "Comment must be 1000 characters or less."
+msgstr "Комментарий не должен превышать 1000 символов."
+
+msgid "Your review has been saved!"
+msgstr "Ваш отзыв сохранён!"
