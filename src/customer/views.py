@@ -285,6 +285,9 @@ def order_status(request, order_id):
 
 @login_required
 @require_http_methods(["POST"])
+
+@login_required
+@require_http_methods(["POST"])
 def submit_review(request, order_id, food_item_id):
     customer = customer_of(request.user)
 
@@ -310,17 +313,23 @@ def submit_review(request, order_id, food_item_id):
     try:
         rating = int(rating_value)
     except (TypeError, ValueError):
-        messages.error(request, "Please select a rating.")
+        messages.error(
+            request,
+            gettext("Please select a rating."),
+        )
         return redirect("customer:order_status", order_id=order_id)
 
     if rating < 1 or rating > 5:
-        messages.error(request, "Rating must be between 1 and 5.")
+        messages.error(
+            request,
+            gettext("Rating must be between 1 and 5."),
+        )
         return redirect("customer:order_status", order_id=order_id)
 
     if len(comment) > 1000:
         messages.error(
             request,
-            "Comment must be 1000 characters or less.",
+            gettext("Comment must be 1000 characters or less."),
         )
         return redirect("customer:order_status", order_id=order_id)
 
@@ -333,8 +342,12 @@ def submit_review(request, order_id, food_item_id):
         },
     )
 
-    messages.success(request, "Your review has been saved!")
+    messages.success(
+        request,
+        gettext("Your review has been saved!"),
+    )
     return redirect("customer:order_status", order_id=order_id)
+
 
 
 @ensure_csrf_cookie
