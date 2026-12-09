@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 from accounts.models import SavedCard
-from core.models import Customer, FoodOrder
+from core.models import Customer, FoodOrder, Payment
 from restaurants.models import FoodItem, Restaurant
 
 
@@ -42,14 +42,37 @@ class SavedCardTests(TestCase):
         self.assertContains(page, "1234")
         self.assertNotContains(page, "Private")
 
-    def test_order_saves_card_selection_without_charging(self):
+    def test_order_saves_card_selection_with_simulated_payment(self):
         self.client.post(reverse("customer:cart_add"), {"dish_id": self.dish.pk})
         response = self.client.post(reverse("create_order"), json.dumps({"card_id": self.card.pk}),
                                     content_type="application/json")
         self.assertEqual(response.status_code, 201, response.content)
         order = FoodOrder.objects.get(pk=response.json()["order_id"])
         self.assertEqual(order.payment_card, self.card)
-        self.assertFalse(hasattr(order, "payment"))
+        self.assertEqual(order.payment.payment_method, Payment.Method.CARD)
+        self.assertEqual(order.payment.payment_status, Payment.Status.PAID)
+        self.assertEqual(order.payment.amount, order.total_amount)
+
+    def test_cash_selection_clears_card_and_persists_through_checkout(self):
+        self.client.post(reverse("customer:select_card"), {"card_id": self.card.pk})
+        response = self.client.post(reverse("customer:select_card"), {"payment_method": "cash"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["card_id"])
+        self.assertNotIn("checkout_card_id", self.client.session)
+        self.client.post(reverse("customer:cart_add"), {"dish_id": self.dish.pk})
+        page = self.client.get(reverse("customer:checkout"))
+        self.assertIsNone(page.context["selected_card"])
+        self.assertContains(page, 'data-payment-method="cash"')
+        response = self.client.post(reverse("create_order"), json.dumps({"card_id": None}),
+                                    content_type="application/json")
+        self.assertEqual(response.status_code, 201)
+        order = FoodOrder.objects.get(pk=response.json()["order_id"])
+        self.assertIsNone(order.payment_card_id)
+        self.assertEqual(order.payment.payment_method, Payment.Method.CASH)
+        self.assertEqual(order.payment.payment_status, Payment.Status.PENDING)
+        # A saved card remains selectable after paying cash.
+        self.client.post(reverse("customer:select_card"), {"card_id": self.card.pk})
+        self.assertEqual(self.client.session["checkout_card_id"], self.card.pk)
 
     def test_order_rejects_another_users_card(self):
         self.client.post(reverse("customer:cart_add"), {"dish_id": self.dish.pk})

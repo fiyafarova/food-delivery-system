@@ -80,7 +80,6 @@ class OrderMilestoneTests(TestCase):
 
         page = staff_client.get(reverse("staff:order_detail", args=[order_id]))
         self.assertEqual(page.context["total"], Decimal("6800.00"))
-        post_json(self.client, reverse("create_payment", args=[order_id]), {"payment_method": "Cash"})
         staff_client.post(reverse("staff:change_status", args=[order_id]), {"status": "Preparing"})
 
         details = self.client.get(reverse("order_details", args=[order_id])).json()
@@ -88,6 +87,8 @@ class OrderMilestoneTests(TestCase):
 
     def test_payment_and_delivery_for_the_order(self):
         order_id = self.place_order().json()["order_id"]
+        # Exercise the payment endpoint for a legacy order with no payment.
+        Payment.objects.filter(order_id=order_id).delete()
         payment = post_json(self.client, reverse("create_payment", args=[order_id]), {"payment_method": "Card"})
         self.assertEqual(payment.status_code, 201, payment.content)
         self.assertEqual(payment.json()["amount"], "6800.00")
@@ -202,14 +203,6 @@ class CustomerAccountTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(FoodOrder.objects.get(pk=order_id).status, "Placed")
 
-        # Create a Cash payment for the order
-        order = FoodOrder.objects.get(pk=order_id)
-        Payment.objects.create(
-            order=order,
-            amount=order.total_amount,
-            payment_method="Cash",
-        )
-
         staff_client = Client()
         staff_client.force_login(make_staff("cook", self.kitchen))
 
@@ -226,6 +219,9 @@ class CustomerAccountTests(TestCase):
             phone="+77011112233",
             address="Abay 5"
         ).json()["order_id"]
+
+        # Legacy orders created before checkout generated payments.
+        Payment.objects.filter(order_id=order_id).delete()
 
         staff_client = Client()
         staff_client.force_login(make_staff("cook", self.kitchen))
@@ -248,13 +244,11 @@ class CustomerAccountTests(TestCase):
         ).json()["order_id"]
 
         order = FoodOrder.objects.get(pk=order_id)
-        payment = Payment.objects.create(
-            order=order,
-            amount=order.total_amount,
-            payment_method="Card",
-            payment_status="Pending"
-        )
-
+        payment = order.payment
+        payment.payment_method = "Card"
+        payment.payment_status = "Pending"
+        payment.save()
+        # Existing checkout payment is refunded on cancellation.
         staff_client = Client()
         staff_client.force_login(make_staff("cook", self.kitchen))
 
@@ -274,6 +268,9 @@ class CustomerAccountTests(TestCase):
             phone="+77011112233",
             address="Abay 5"
         ).json()["order_id"]
+
+        # Legacy orders created before checkout generated payments.
+        Payment.objects.filter(order_id=order_id).delete()
 
         staff_client = Client()
         staff_client.force_login(make_staff("cook", self.kitchen))
