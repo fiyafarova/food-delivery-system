@@ -112,6 +112,8 @@ Run the tests (in `src/`): `python manage.py test`
 - **Staff see only their restaurants:** employees see restaurants where they are in *Restaurant → staff*
   (set in `/admin/`), owners see their own restaurants, admins see all.
 
+Card payments are simulated: selecting a saved card creates a Paid payment record without charging any money. Cash payments remain Pending until collection.
+
 ## Who sees which order
 
 - `Customer.user` links the customer (orders) to the site account. The `Customer` is created on the

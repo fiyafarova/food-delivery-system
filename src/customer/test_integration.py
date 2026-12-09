@@ -41,6 +41,37 @@ class CheckoutIntegrationTests(TestCase):
         browser=Client(enforce_csrf_checks=True);browser.force_login(self.user)
         self.assertEqual(browser.post(reverse('customer:preview_promo'),{'promo_code':'PREVIEW'}).status_code,403)
 
+    def test_checkout_creates_payment_and_staff_can_prepare(self):
+        Promo.objects.create(code="PAYMENT10", discount_type="Percentage", discount_value=10)
+        for card_id, method, status in [
+            (None, Payment.Method.CASH, Payment.Status.PENDING),
+            (self.card.pk, Payment.Method.CARD, Payment.Status.PAID),
+        ]:
+            with self.subTest(method=method):
+                self.client.force_login(self.user)
+                self.client.post(reverse("customer:cart_add"), {"dish_id": self.dish.pk})
+                response = self.client.post(
+                    reverse("create_order"),
+                    json.dumps({"promo_code": "PAYMENT10", "card_id": card_id}),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 201, response.content)
+                order = FoodOrder.objects.get(pk=response.json()["order_id"])
+                self.assertEqual(Payment.objects.filter(order=order).count(), 1)
+                self.assertEqual(order.payment.payment_method, method)
+                self.assertEqual(order.payment.payment_status, status)
+                self.assertEqual(order.payment.amount, Decimal("900.00"))
+                self.assertEqual(order.payment.amount, order.total_amount)
+                self.client.force_login(self.other)
+                page = self.client.post(
+                    reverse("staff:change_status", args=[order.pk]),
+                    {"status": "Preparing"}, follow=True,
+                )
+                order.refresh_from_db()
+                self.assertEqual(order.status, "Preparing")
+                self.assertNotContains(page, "Payment record is required.")
+                self.assertNotContains(page, "Для начала приготовления нужна запись об оплате")
+
     def make_order(self, method=None, status='Pending'):
         order=FoodOrder.objects.create(customer=self.user.customer,restaurant=self.restaurant,total_amount=1000)
         if method:

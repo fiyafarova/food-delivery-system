@@ -165,8 +165,8 @@
                 <h2 class="h5 mb-2">{% if checkout_language == "ru" %}Оплата{% else %}Payment{% endif %}</h2>
                 <button class="checkout-card-option" type="button" data-bs-toggle="modal" data-bs-target="#checkout-payment">
                     <span>
-                        <strong class="d-block">{% if checkout_language == "ru" %}Карта{% else %}Card{% endif %}</strong>
-                        <span class="small text-muted" id="checkout-card-selection" data-card-id="{{ selected_card.pk|default:''|unlocalize }}" aria-live="polite">{% if selected_card %}{{ selected_card }}{% else %}{% trans "Choose a saved card" %}{% endif %}</span>
+                        <strong class="d-block">{% if checkout_language == "ru" %}Способ оплаты{% else %}Payment method{% endif %}</strong>
+                        <span class="small text-muted" id="checkout-card-selection" data-card-id="{{ selected_card.pk|default:''|unlocalize }}" aria-live="polite">{% if selected_card %}{{ selected_card }}{% else %}{% if checkout_language == "ru" %}Наличные{% else %}Cash{% endif %}{% endif %}</span>
                     </span>
                     <span aria-hidden="true">›</span>
                 </button>
@@ -232,6 +232,9 @@
                     <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="{% if checkout_language == 'ru' %}Закрыть{% else %}Close{% endif %}"></button>
                 </div>
                 <div class="modal-body">
+                    <button class="checkout-card-option mb-3" type="button" data-saved-card-id="" data-payment-method="cash">
+                        <span><strong class="d-block">{% if checkout_language == "ru" %}Наличные{% else %}Cash{% endif %}</strong><span class="small text-muted">{% if checkout_language == "ru" %}Оплата курьеру при получении{% else %}Pay the courier on delivery{% endif %}</span></span>
+                    </button>
                     <h3 class="h6 mb-2">{% trans "Saved cards" %}</h3>
                     <p class="text-muted small">{% trans "Card selection only. Online payments are not connected." %}</p>
                     {% for card in saved_cards %}
@@ -473,12 +476,12 @@
                         headers: {
                             "X-CSRFToken": document.querySelector("#checkout-draft [name=csrfmiddlewaretoken]").value
                         },
-                        body: new URLSearchParams({card_id: option.dataset.savedCardId})
+                        body: new URLSearchParams({card_id: option.dataset.savedCardId, payment_method: option.dataset.paymentMethod || "card"})
                     });
                     if (!response.ok || response.redirected) throw new Error();
                     const result = await response.json();
-                    selection.textContent = result.label;
-                    selection.dataset.cardId = String(result.card_id);
+                    selection.textContent = result.card_id == null ? option.querySelector("strong").textContent : result.label;
+                    selection.dataset.cardId = result.card_id == null ? "" : String(result.card_id);
                     bootstrap.Modal.getOrCreateInstance(payment).hide();
                 } catch {
                     cardError.textContent = cardError.dataset.error;

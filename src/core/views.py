@@ -305,6 +305,13 @@ def create_order(request):
                 unit_price=food.price
             )
 
+        Payment.objects.create(
+            order=order,
+            amount=final_total,
+            payment_method=Payment.Method.CARD if card else Payment.Method.CASH,
+            payment_status=Payment.Status.PAID if card else Payment.Status.PENDING,
+        )
+
     shared_cart.clear_cart(request)
 
     return JsonResponse({
