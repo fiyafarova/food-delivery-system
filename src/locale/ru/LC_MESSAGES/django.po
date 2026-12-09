@@ -1124,3 +1124,24 @@ msgstr "Комментарий не должен превышать 1000 сим�
 
 msgid "Your review has been saved!"
 msgstr "Ваш отзыв сохранён!"
+
+#: templates/staff/order_detail.html
+msgid "Pending"
+msgstr "Ожидает курьера"
+
+#: templates/staff/order_detail.html
+msgid "Picked Up"
+msgstr "Курьер забрал заказ"
+
+#: templates/staff/orders.html
+msgid "Order pages"
+msgstr "Страницы заказов"
+
+#: templates/staff/orders.html
+msgid "Next"
+msgstr "Вперёд"
+
+#: templates/staff/orders.html
+#, python-format
+msgid "Page %(number)s of %(total)s"
+msgstr "Страница %(number)s из %(total)s"

@@ -4,7 +4,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">{% trans "Order" %} #{{ order.id }}
-        <span class="badge text-bg-{{ badge }}">{{ order.status }}</span>
+        <span class="badge text-bg-{{ badge }}">{% translate order.status %}</span>
     </h1>
     <a class="btn btn-outline-dark" href="{% url 'staff:orders' %}">{% trans "Back to orders" %}</a>
 </div>
@@ -47,7 +47,7 @@
 <div class="mb-4">
     {% if delivery and delivery.courier_name %}
     <div><strong>{% trans "Courier" %}:</strong> {{ delivery.courier_name }}</div>
-    <div><strong>{% trans "Delivery status" %}:</strong> {{ delivery.delivery_status }}
+    <div><strong>{% trans "Delivery status" %}:</strong> {% translate delivery.delivery_status %}
         {% if delivery.picked_up_at %}· {% trans "picked up" %} {{ delivery.picked_up_at|date:"H:i" }}{% endif %}
         {% if delivery.delivered_at %}· {% trans "delivered" %} {{ delivery.delivered_at|date:"H:i" }}{% endif %}
     </div>
@@ -80,7 +80,7 @@
     {% for status in next_statuses %}
     <button type="submit" name="status" value="{{ status }}"
             class="btn {% if status == 'Cancelled' %}btn-outline-danger{% else %}btn-primary{% endif %}">
-        {{ status }}
+        {% translate status %}
     </button>
     {% endfor %}
 </form>
